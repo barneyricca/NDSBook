@@ -1,0 +1,181 @@
+---
+title: "Chapter 5 Testing"
+output: word_document
+date: "2025-04-26"
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+
+for(packageName in c("deSolve",
+                     "devtools",            # R packages needed here
+                     "doremi",
+                     "energy",
+                     "here",
+                     "magrittr",
+                     "mgcv",
+                     #"NlinTS",
+                     #"nonlinearAnalysis",
+                     "ppcor",
+                     "pracma",
+                     #"rEDM",
+                     #"Rssa",
+                     "tidyverse")) {
+  if(!is.element(packageName,               # If package is NOT installed...
+                 installed.packages()[,1])) {
+    install.packages(packageName)           #  ...then install it.
+  }
+  library(packageName,                      # Add package to environment
+          character.only=TRUE,
+          quietly=TRUE,
+          verbose=FALSE)
+}
+
+# Removed from CRAN
+install.packages("~/Downloads/phaseR_2.2.1.tar",
+                 repos = NULL,
+                 type = "source")
+library(phaseR)
+
+
+install_github("barneyricca/NDSWorkshop")
+library(NDSWorkshop)
+
+i_am("Scripts/Chapter 5 Testing.Rmd") # To help find all the files.
+
+options(show.signif.stars = FALSE)          # Don't stargaze
+options(digits = 3)                         # Round to 3 digits by default
+
+```
+
+
+The surface is:
+$M(x,y)=y^2 + \omega^2x^2 - \frac{2y^3}{3A}$
+
+Hence, the directional derivatives are:
+$\frac {\partial M}{\partial x}=2\omega^2 x$
+$\frac {\partial M}{\partial y}=2y-\frac{2y^2}{A}$
+
+These will be, for the correct choice of units, equal to the time derivatives of $x$ and $y$. Hence, they will serve in the models for ode()
+
+
+```{r FixedPointsExample}
+dM <- function(t,
+               M, 
+               parms) {
+  return(
+    list(
+      c((parms$omega)^2 * M[1],
+        2*M[2] - 2*M[2]*M[2]/(parms$A))))
+}
+
+list(omega = 0.95,
+     A = 100) -> parms
+
+seq(0, 5, 0.1) ->
+  times
+
+c("x" = 2, "y" = 1) ->
+  ystart
+
+ode(y = ystart,
+    times = times,
+    func = dM,
+    parms = parms) ->
+  dum1
+
+{
+  plot(dum1[,1], dum1[,2], 
+       type = 'l')
+  points(dum1[,1], dum1[,3])
+}
+
+head(dum1)
+```
+
+```{r}
+p0 <- c(0.1, -0.01, -0.05, 0.001)   # parameter
+y0 <- c(50, 15)                     # initial conditions
+tspan <- seq(0, 240, by = 2)        # time span (months?)
+#First step: Define the right hand side
+
+LVmod = function(t, y, p = p0) {
+  dy1 = p[1]*y[1] + p[2]*y[1]*y[2]
+  dy2 = p[3]*y[2] + p[4]*y[1]*y[2]
+  list(c(dy1, dy2))
+}
+
+ode(y = y0,
+    times = tspan,
+    func = LVmod,
+    parms = p0) -> dum1
+
+```
+
+
+
+
+
+
+
+
+
+
+
+
+# nls() Introduction
+```{r nonlinear_solver}
+# See package:rootSolve and package:pracma for additional approaches to
+#  finding zeroes of functions.
+
+f <- function(x) x-sin(x)                   # Function to find the zero of.
+pracma::newton(f,                           # Function from above.
+               1.0)$root                    # Initial estimate of zero.
+```
+
+
+```{r nonlinear_solver_fail}
+fail <- function(x) ifelse(x < 0,           # x = 0 is the zero of the function
+                           -sqrt(-x),       # If x < 0
+                           sqrt(x))         # If x >= 0
+pracma::newton(fail,                        # Function from above.
+               1.0)$root                    # Initial estimate of zero.
+
+```
+
+
+```{r}
+cubic <- function(x) x^3-3*x^2+x-1
+
+pracma::newton(cubic,
+               0.5)$root
+
+pracma::newton(cubic,
+               1)$root
+
+```
+
+```{r corelations}
+-10:10 -> x
+x^2 + 1 -> y
+
+cor(x, y,
+    method = "pearson")
+energy::dcor(x, y)
+
+```
+```{r partialCorrelations}
+load(here("Data/HRF.RData"))
+
+ptsd_df %$%
+  ppcor::pcor.test(x = relive,
+                   y = guilt,
+                   z = shame,
+                   method = "pearson")
+
+ptsd_df %$%
+  ndstools::pdcor_ci(x = relive,
+                     y = guilt,
+                     R = 1000)              # Default value
+```
+

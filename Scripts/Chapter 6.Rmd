@@ -1,0 +1,61 @@
+---
+title: "Chapter 6"
+author: "BPR"
+date: "2023-08-26"
+output: word_document
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+```
+```{r F6.1}
+
+```
+
+```{r CS6.1}
+# # # # # # # # # # # # # # # # # # # # # # 
+# Template for Categorical Data RQA       #
+# Data Preparation                        #
+# # # # # # # # # # # # # # # # # # # # # # 
+c("A", "B", "B", "B", "C", "B", "A",        # Data from Figure 6.1
+  "B", "A", "B", "D", "A", "B") -> 
+  sample_ts                                 # Data stored in ts1
+# # # # # # # # # # # # # # # # # # # # # # 
+# Main Body                               #
+# # # # # # # # # # # # # # # # # # # # # # 
+auto.rqa(ts1 = sample_ts,                   # Use sample_ts as the data.
+         plot = TRUE,                       # Display the RP?
+         mindiagline = 2,                   # minimum length of an instance to
+                                            #  be considered a recurrence.
+         minvertline = 2) ->                # minimum length of an instance to
+                                            #  be considered stationary.
+  ts_rqa                                    # Metrics stored in ts_rqa.
+# # # # # # # # # # # # # # # # # # # # # # 
+# Interpretation                          #
+# # # # # # # # # # # # # # # # # # # # # # 
+
+```
+
+```{r CS6.2}
+# # # # # # # # # # # # # # # # # # # # # # 
+# Template for Textual Data RQA           #
+# Data Preparation                        #
+# # # # # # # # # # # # # # # # # # # # # # 
+prepareText(read.csv("let it be.txt")) ->
+  letitbe
+# # # # # # # # # # # # # # # # # # # # # # 
+# Main Body                               #
+# # # # # # # # # # # # # # # # # # # # # # 
+auto.rqa(ts1 = letitbe,                     # Use sample_ts as the data.
+         plot = TRUE,                       # Display the RP?
+         mindiagline = 2,                   # Minimum length of an instance to
+                                            #  be considered a recurrence.
+         minvertline = 2) ->                # Minimum length of an instance to
+                                            #  be considered stationary.
+  lib_rqa                                   # Metrics stored in ts_rqa.
+# # # # # # # # # # # # # # # # # # # # # # 
+# Interpretation                          #
+# # # # # # # # # # # # # # # # # # # # # # 
+
+```
+

@@ -1,0 +1,448 @@
+---
+title: "Chapter 3 Code"
+output: word_document
+date: "2025-04-26"
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+
+for(packageName in c("crqa", 
+                     "devtools",            # R packages needed here
+                     "doremi",
+                     "energy",
+                     "here",
+                     "magrittr",
+                     #"NlinTS",
+                     #"nonlinearAnalysis",
+                     "ppcor",
+                     "pracma",
+                     #"rEDM",
+                     #"Rssa",
+                     "tidyverse")) {
+  if(!is.element(packageName,               # If package is NOT installed...
+                 installed.packages()[,1])) {
+    install.packages(packageName)           #  ...then install it.
+  }
+  library(packageName,                      # Add package to environment
+          character.only=TRUE,
+          quietly=TRUE,
+          verbose=FALSE)
+}
+
+# i_am("Scripts/Chapter 3 Code.Rmd") # To help find all the files.
+
+devtools::install_github("barneyricca/ndstools")
+library(ndstools)
+
+options(show.signif.stars = FALSE)          # Don't stargaze
+options(digits = 3)                         # Round to 3 digits by default
+
+source(here("Scripts/Functions.R"))
+
+```
+
+```{r data}
+read.csv(here("Data/Mayport_raw.csv"))[,1] ->
+  mp
+load(here("Data/HRF.RData"))
+
+# read.csv("~/Projects in Progress/Ricca - NDS Book/Data/Mayport_raw.csv")[,1] ->
+#   mp
+# load("~/Projects in Progress/Ricca - NDS Book/Data/HRF.RData")
+
+```
+
+
+# Finite differences
+
+## Basic
+
+```{r finiteDifferences}
+data.frame(mpv = diff(mp),                  # FD is simple differences
+           time = seq(from = 1.5,           # Estimate is for the midpoint
+                      to = length(mp) - 0.5,#  between each two consecutive
+                      by = 1)) ->           #  data points. Lose 1 data point
+  mpv_fd                                    #  from sequence.
+
+# data.frame(mpa = diff(mpv_fd),              # FD is simple differences
+#            time = seq(from = 2,             # Estimate is for the midpoint
+#                       to = length(mpv_fd) - #  between each two consecutive
+#                         0.5,                #  velocity points. Lose 1 more
+#                       by = 1)) ->           #  data point from sequence.
+#   mpa_fd                                    # Mayport acceleration
+
+```
+
+## Local Linear Analysis (LLA)
+Set the time step to 1/2 and you get basic finite differences. For integer time steps, you can do LLA; you will lose a number of data points equal to $\tau$ at each end of the sequence, so there's a trade-off
+```{r LLA}
+1 -> tau                                    # Time step. Set time step to 1/2
+                                            #  to recover basic finite
+                                            #  differences.
+
+c(rep(NA, tau),                             # This is a padding trick, to make
+  mp[1:(length(mp) - tau)]) ->              #  the estimates easier to code.
+  mpmt                                      #  Pad the beginning (or end) with
+c(mp[(tau+1):length(mp)],                   #  NA and remove the end (or
+  rep(NA, tau)) ->                          #  beginning) values. Will lose
+  mppt                                      #  tau data points at beginning and
+                                            #  end.
+
+(mppt - mpmt) / (2 * tau) ->                # Because of the padding, this is
+  mpv_lla                                   #  the LLA approach
+
+```
+
+## Higher order
+
+HBR like 4th order. This is sort of a generalization of the LLA approach. This keeps the times the same, although we lose two points at either end.
+
+```{r 4thOrderFiniteDifferences}
+# Pad each end; it makes things easier below
+c(NA, NA, mp[1:(length(mp)-2)]) ->          # Another padding trick. This time
+  mpm2                                      #  four padded sequences are 
+c(NA, mp[1:(length(mp)-1)]) ->              #  needed because of the definition
+  mpm1                                      #  of FOCD.
+c(mp[2:length(mp)], NA) -> 
+  mpp1
+c(mp[3:length(mp)], NA, NA) -> 
+  mpp2
+
+1 -> delta                                  # This is 1 unless there are times
+                                            #  as well as levels in the data. 
+                                            #  (I.e., if there are only indices,                                             #  leave this as 1 -> delta.
+                                            #  Otherwise, use the sampling
+                                            #  period.)
+
+(8*(mpp1 - mpm1) - mpp2 + mpm2) / 12 ->     # 4th order centered finite 
+  mpv_4fd                                   #  difference.
+
+```
+
+You can also use an approach similar to *Savitzky-Golay* filtering (known to statisticians as *loess smoothing*) to generalize the higher order approach. This also shows up as the basis for the functional data analysis approach.
+
+## Generalized Local Linear Analysis (GLLA)
+
+```{r glla}
+doremi::calculate.glla(mp,                  # Default is 1st and 2nd order.
+                       time = 1:length(mp)) ->
+  mpv_glla
+```
+
+# Functional data analysis (FDA)
+
+Akin to loess smoothing
+```{r fda}
+doremi::calculate.fda(mp,                   # Default is 1st and 2nd order.
+                      time = 1:length(mp),
+                      spar = NULL) ->
+  mpv_fda
+```
+
+# Regularized Derivatives
+
+# Empirical Bayes
+
+Can use irregular time intervals (i.e., work with missing data!). But, must know an embedding dimension.
+
+```{r emb}
+#| eval: FALSE
+EMBestimates(DataM = mp,
+             Nobs = mp_dss$dim,             # Embedding dimension
+             maxorder = 2,
+             dt = 1) ->                     # Or provide TimeM for irregular
+  mpv_emb                                   #  data spacing
+```
+
+# Multilevel-based model: Generalized Orthogonal Local Derivatives (GOLD)
+
+```{r gold}
+doremi::calculate.gold(mp,                  # Default is 1st and 2nd order.
+                       time = 1:length(mp)) ->
+  mpv_gold
+```
+
+# (Visual) Comparisons
+
+```{r}
+par()$mfrow ->                              # Want to restore all the graphics
+  row.keep                                  #  parameters afterward
+par()$mar ->
+  mar.keep
+
+{                                           # Finite differences
+  par(mfrow = c(4,1))
+  par(mar = c(0,4,2,0))                     # Avoid "margins too large" error
+  plot(mp, type = 'l', ylab = "Mayport")
+  abline(h = 0)
+  plot(mpv_fd$time, mpv_fd$mpv, type = 'l', ylab = "FD")
+  abline(h = 0)
+  plot(mpv_lla, type = 'l', ylab = "LLA")
+  abline(h = 0)
+  plot(mpv_4fd, type = 'l', ylab = "4th order")
+  abline(h = 0)
+}
+
+{
+  par(mfrow = c(3,1))
+  par(mar = c(0,4,2,0))
+  plot(mp, ylab = "Mayport",
+       type = 'l')
+  abline(h = 0)
+  plot(mpv_fda$dsignal[,1], ylab = "FDA Level",
+       type = 'l')
+  abline(h = 0)
+  plot(mpv_fda$dsignal[,2], ylab = "FDA Velocity",
+       type = 'l')
+  abline(h = 0)
+}
+
+{
+  par(mfrow = c(3,1))
+  par(mar = c(0,4,2,0))
+  plot(mp, ylab = "Mayport",
+       type = 'l')
+  abline(h = 0)
+  plot(mpv_glla$dsignal[,1], ylab = "GLLA Level",
+       type = 'l')
+  abline(h = 0)
+  plot(mpv_glla$dsignal[,2], ylab = "GLLA Velocity",
+       type = 'l')
+  abline(h = 0)
+}
+
+# Still to do:
+# Regularized
+
+{
+  par(mfrow = c(3,1))
+  par(mar = c(0,4,2,0))
+  plot(mp, ylab = "Mayport",
+       type = 'l')
+  abline(h = 0)
+  plot(mpv_gold$dsignal[,1], ylab = "GOLD Level",
+       type = 'l')
+  abline(h = 0)
+  plot(mpv_gold$dsignal[,2], ylab = "GOLD Velocity",
+       type = 'l')
+  abline(h = 0)
+}
+
+# {
+#   par(mfrow = c(3,1))
+#   par(mar = c(0,4,2,0))
+#   plot(mp, ylab = "Mayport",
+#        type = 'l')
+#   plot(mpv_emb$Derivatives[,1], ylab = "EMB Level",
+#        type = 'l')
+#   plot(mpv_emb$Derivatives[,2], ylab = "EMB Velocity",
+#        type = 'l')
+# }
+
+par(mfrow = row.keep)                       # Restore graphics layout
+par(mar = mar.keep)
+
+```
+
+```{r F3.13}
+read.csv(here("Data/Congress.csv")) ->
+  con_df
+
+con_df %>%
+  ggplot(aes(x = StartingYear,
+             y = HouseDemocrats)) +
+  geom_point() +
+  geom_vline(xintercept = 1931,
+             col = "blue") +
+  geom_vline(xintercept = 1939,
+             col = "darkred") +
+  geom_vline(xintercept = 1995,
+             col = "darkred") +
+  theme_bw()
+```
+
+```{r F3.14}
+read.csv(here("Data/Congress.csv")) %>%
+  dplyr::select(StartingYear, HouseDemocrats) %>%
+  filter(StartingYear > 1938) %>%
+  filter(StartingYear < 1995) %>%
+  mutate(v_Dem = c(diff(HouseDemocrats),    # Because there is no diff() for
+                   NA)) %>%                 #  the last entry.
+  filter(HouseDemocrats > 210) %>%          # Remove the "outlier" [sic].
+  ggplot(aes(x = HouseDemocrats,
+             y = v_Dem)) +
+  geom_point() + 
+  geom_smooth() +
+  theme_bw() +
+  xlab("Level of Democrats") +
+  ylab("Velocity of Democrats")
+
+```
+
+```{r}
+read_csv(here("Data/Mayport_raw.csv")) ->
+  m_df
+```
+```{r}
+
+m_df |>
+  mutate(month = 1:nrow(m_df)) |>
+  mutate(reduced_level =                    # Original data minus linear fit
+           x -                              # Original data
+           coef(lm(x ~ month))[1] -         # Subtract intercept term of model
+           coef(lm(x ~ month))[2] * month) |>  # Subtract slope term of model
+  ggplot(aes(y = reduced_level,
+             x = month)) +
+  geom_line() +
+  theme_bw() +
+  xlab("Time") +
+  ylab("Sea Level")
+```
+```{r}
+# Month 59 is a peak...let's do 59 +/ 20 for recurrence
+20 ->
+  radius
+
+m_df |>
+  mutate(month = 1:nrow(m_df)) |>
+  mutate(reduced_level =                    # Original data minus linear fit
+           x -                              # Original data
+           coef(lm(x ~ month))[1] -         # Subtract intercept term of model
+           coef(lm(x ~ month))[2] * month) ->  # Subtract slope term of model
+  m_df
+
+m_df |>
+  ggplot(aes(y = reduced_level,
+             x = month)) +
+  geom_line() +
+  theme_bw() +
+  geom_hline(yintercept = m_df$reduced_level[58] + radius,
+             color = "red") +
+  geom_hline(yintercept = m_df$reduced_level[58] - radius,
+             color = "red") +
+  xlab("Time") +
+  ylab("Sea Level")
+
+
+```
+```{r}
+# Brute force is decidedly not the fastest way to do this, but it will work out
+#  okay for this demo. I advise against doing things this way, however.
+library(crqa)
+
+m_df$reduced_level ->
+  x
+
+crqa(ts1 = x,
+     ts2 = x,
+     delay = 0,
+     embed = 1,
+     rescale = 0,
+     radius = 3,
+     normalize = 0,
+     mindiagline = 2,
+     minvertline = 2,
+     tw = 2,
+     whiteline = FALSE,
+     recpt = FALSE,
+     side = "both",
+#     methd = "rqa",
+     datatype = "continuous") ->
+  rp1
+
+print(rp1[1:11])
+
+plot_rp(rp1$RP,
+        geom = "tile")
+
+list(unit = 40,
+     labelx = "Time", 
+     labely = "Time", 
+     cols = "blue", 
+     pcex = .3, 
+     pch = 16, 
+     labax = seq(0, 
+                 nrow(rp1$RP),
+                 40), 
+     labay = seq(0,
+                 nrow(rp1$RP), 
+                 40), 
+     las = 1) -> 
+  plot_params
+
+plotRP(rp1$RP, 
+       plot_params) # generate recurrence plot
+```
+
+```{r}
+4 -> R
+200 -> N
+1:N -> t
+vector(mode = "numeric",
+       length = N) ->
+  x
+0.7 -> x[1]
+for(index in 2:N) {
+  R * x[index-1] * (1 - x[index-1]) ->
+    x[index]
+}
+x + 0.01 * t -> x
+
+ggplot(mapping = aes(x = t,
+                     y = x)) +
+  geom_point() +
+  geom_hline(yintercept = x[59] + 0.2,
+             color = "darkred") +
+  geom_hline(yintercept = x[59] - 0.2,
+             color = "darkred") +
+  theme_bw() +
+  xlab("Time") +
+  ylab("Y")
+
+crqa(ts1 = x,
+     ts2 = x,
+     delay = 0,
+     embed = 1,
+     rescale = 0,
+     radius = 0.2,
+     normalize = 0,
+     mindiagline = 2,
+     minvertline = 2,
+     tw = 1,
+     whiteline = FALSE,
+     recpt = FALSE,
+     side = "both",
+#     methd = "rqa",
+     datatype = "continuous") ->
+  rp2
+
+print(rp2[1:11])
+
+plot_rp(rp2$RP,
+        geom = "void") + # generate recurrence plot
+  geom_tile(fill = "blue", # color = "blue",
+            height = 1.2) +
+  geom_abline(intercept = 0, slope = 1)
+ggsave(here("RP.png"), width = 6, height = 5, units = "in", dpi = 300)
+
+# list(unit = 40,
+#      labelx = "Time", 
+#      labely = "Time", 
+#      cols = "blue", 
+#      pcex = .3, 
+#      pch = 16, 
+#      labax = seq(0, 
+#                  nrow(rp2$RP),
+#                  40), 
+#      labay = seq(0,
+#                  nrow(rp2$RP), 
+#                  40), 
+#      las = 1) -> 
+#   plot_params
+# 
+# plotRP(rp2$RP, 
+#        plot_params)
+
+```
+

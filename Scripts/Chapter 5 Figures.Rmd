@@ -1,0 +1,207 @@
+---
+title: "Chapter 5 Figures"
+output: word_document
+date: "2025-04-26"
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+
+for(packageName in c(#"devtools",            # R packages needed here
+                     #"doremi",
+#                     "energy",
+                     "gg3D",
+                     "here",
+                     "magrittr",
+                     #"NlinTS",
+                     #"nonlinearAnalysis",
+                     "plot3D",
+#                     "ppcor",
+#                     "pracma",
+                     #"rEDM",
+                     #"Rssa",
+                     "tidyverse")) {
+  if(!is.element(packageName,               # If package is NOT installed...
+                 installed.packages()[,1])) {
+    install.packages(packageName)           #  ...then install it.
+  }
+  library(packageName,                      # Add package to environment
+          character.only=TRUE,
+          quietly=TRUE,
+          verbose=FALSE)
+}
+
+i_am("Scripts/Chapter 5 Figures.Rmd") # To help find all the files.
+
+options(show.signif.stars = FALSE)          # Don't stargaze
+options(digits = 3)                         # Round to 3 digits by default
+
+```
+
+```{r F5.1}
+# 1e2 -> 
+#   numpts
+# matrix(rep(seq(-1,11,length.out = numpts), numpts),
+#        ncol = numpts,
+#        nrow = numpts) ->
+#   x ->
+#   y
+# t(y) ->
+#   y
+# 
+# (y*y + omega*omega*x*x - 2*A*y^3/3)/5000 ->
+#   z
+# 
+# plot3D::persp3D(z = z,
+#                 xlab = "X",
+#                 ylab = "Y")
+
+0.1 ->
+  delta
+seq(-1, 11, delta) ->
+  x
+seq(-1, 11, delta) ->
+  y
+
+
+surf <- function(x,y) {
+  2 -> omega
+  8 -> A
+  return((y*y + omega*omega*x*x - 2*A*y^3/3)/5000)
+}
+
+outer(x, y,
+      FUN = surf) ->
+  z
+
+# matrix(0, nrow = nrow(z), ncol = ncol(z)) ->
+#   zero
+# 
+# xy <- expand.grid(x, y)
+# {
+#   persp(x,y,z,
+#       # xlab, ylab, zlab
+#         zlim = c(-0.2, 0.1),
+#         theta = 30, phi = 15,
+#         ticktype = 'detailed') ->
+#     res
+#   round(res,3)   # I dunno why
+#   # persp(x,y,z,
+#   #     # xlab, ylab, zlab
+#   #       zlim = c(-0.2, 0.1),
+#   #       theta = 30, phi = 15,
+#   #       ticktype = 'detailed')
+#   points(grDevices::trans3d(xy[,1],xy[,2],z = 0,
+#                  pmat = res),
+#          pch = 16,
+#          cex = 0.5)
+# }
+
+# persp(x, y, z, 
+#       xlab='X Variable', ylab='Y Variable', zlab='Z Variable',
+#       main='3D Plot', 
+#       col='blue', shade=.4, theta = 30, phi = 15, 
+#       ticktype='detailed')
+
+expand.grid(x,y) ->
+  xy
+
+tibble(x = xy[,1],
+       y = xy[,2],
+       z = as.vector(z)) ->
+  df
+
+0 -> phi
+0 -> theta
+
+  ggplot(df, aes(x=x, y=y, z=z)) +
+    axes_3D(theta=theta, phi=phi) +
+    stat_3D(theta=theta, phi=phi) +
+    labs_3D(theta=theta, phi=phi, 
+            labs=c("x", "y", "z"), 
+            angle=c(0,0,0),
+            hjust=c(0,2,2), 
+            vjust=c(2,2,-2)) +
+    ggtitle("Lorenz butterfly") +
+    theme_void() +
+    theme(legend.position = "none")
+
+
+```
+Z
+```{r}
+#define x and y
+
+x <- -20:20
+y <- -20:20
+#we create a z value based on the function of x and y
+
+
+z_val <- function(x, y) {  sqrt(x ^ 2 + y ^ 2)}
+#create z-values
+
+z<-outer(x, y, z_val)
+#create a 3D plot
+
+persp(x, y, z)
+```
+Also:
+
+https://stackoverflow.com/questions/45052188/how-to-plot-3d-scatter-diagram-using-ggplot
+
+```{r}
+# Source - https://stackoverflow.com/a
+# Posted by PatrickT, modified by community. See post 'Timeline' for change history
+# Retrieved 2025-11-24, License - CC BY-SA 4.0
+
+# Packages
+library(deSolve)
+library(ggplot2)
+library(gg3D)  # remotes::install_github("AckerDWM/gg3D")
+
+# Parameters
+parms <- c(a=10, b=8/3, c=28)
+
+# Initial state 
+state <- c(x=0.01, y=0.0, z=0.0)
+
+# Time span
+times <- seq(0, 50, by=1/200)
+
+# Lorenz system
+lorenz <- function(times, state, parms) {
+  with(as.list(c(state, parms)), {
+    dxdt <- a*(y-x)
+    dydt <- x*(c-z)-y
+    dzdt <- x*y-b*z
+    return(list(c(dxdt, dydt, dzdt)))
+  })
+}
+
+# Make dataframe
+df <- as.data.frame(ode(func=lorenz, y=state, parms=parms, times=times))
+
+# Make plot
+make_plot <- function(theta=0, phi=0){
+  ggplot(df, aes(x=x, y=y, z=z, colour=time)) +
+    axes_3D(theta=theta, phi=phi) +
+    stat_3D(theta=theta, phi=phi, geom="path") +
+    labs_3D(theta=theta, phi=phi, 
+            labs=c("x", "y", "z"), 
+            angle=c(0,0,0),
+            hjust=c(0,2,2), 
+            vjust=c(2,2,-2)) +
+    ggtitle("Lorenz butterfly") +
+    theme_void() +
+    theme(legend.position = "none")
+}
+
+make_plot()
+
+make_plot(theta=180,phi=0)
+
+# Save plot as PDF
+ggsave(last_plot(), filename="lorenz-gg3d.pdf")
+
+```
+

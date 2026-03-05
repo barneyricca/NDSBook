@@ -1,0 +1,125 @@
+---
+title: "Chapter 8 Code"
+output: word_document
+date: "2025-04-26"
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+
+for(packageName in c(#"devtools",            # R packages needed here
+                     #"doremi",
+                     "energy",
+                     "here",
+                     "magrittr",
+                     #"NlinTS",
+                     #"nonlinearAnalysis",
+                     "ppcor",
+                     "pracma",
+                     #"rEDM",
+                     #"Rssa",
+                     "tidyverse",
+                     "tseriesChaos")) {
+  if(!is.element(packageName,               # If package is NOT installed...
+                 installed.packages()[,1])) {
+    install.packages(packageName)           #  ...then install it.
+  }
+  library(packageName,                      # Add package to environment
+          character.only=TRUE,
+          quietly=TRUE,
+          verbose=FALSE)
+}
+
+i_am("Scripts/Chapter 8 Code.Rmd") # To help find all the files.
+
+options(show.signif.stars = FALSE)          # Don't stargaze
+options(digits = 3)                         # Round to 3 digits by default
+
+```
+
+```{r F8.xxxx}
+set.seed(20250523)
+
+1e6 -> N
+0 -> mu
+1 -> sigma
+
+rnorm(N, mu, sigma) ->
+  x
+1:N -> t
+
+which(x > 3) ->
+  evt
+diff(evt) ->
+  time_gaps
+
+1:length(evt) ->
+  extreme_t
+
+plot(evt,
+     type = 'l',
+     xlim = c(0,N),
+     xlab = "Occurrence",
+     ylab = "Time of Extreme Value",
+     main = "Normally distributed time-series data")
+
+summary(lm(evt ~ extreme_t))
+
+cummax(x) ->
+  xmax
+which(diff(xmax) != 0) ->
+  evt
+plot(evt,
+     type = 'l',
+#     xlim = c(0,N),
+     xlab = "Occurrence",
+     ylab = "Time of Extreme Value",
+     main = "Normally distributed time-series data")
+
+```
+
+```{r F8.xxxx}
+set.seed(20250523)
+
+1e6 -> N
+1:N -> t
+
+crqa::lorenzattractor(
+  numsteps = N,
+  dt = 0.001,
+  sigma = 10,
+  r = 28, 
+  b = 8/3) ->
+  lorenz
+lorenz[-c(1:500), 1] ->                     # Skip the transient
+  x
+
+cummax(x) -> 
+  xmax
+which(diff(xmax) != 0) ->
+  evt
+
+# diff(evt) ->
+#   time_gaps
+
+# 1:length(evt) ->
+#   extreme_t
+
+plot(evt,
+     type = 'l',
+     xlim = c(0, length(evt)),
+     xlab = "Occurrence",
+     ylab = "Time of Extreme Value",
+     main = "Successive maxima of Lorenz model")
+
+```
+
+```{r burstiness}
+devtools::install_github("barneyricca/ndstools")
+library(ndstools)
+c("A", " B", " B", " A", " C", " D", " E", " E", " B", " B", " A", " A", 
+" B", " A") ->
+  x
+burstiness(x)
+```
+
