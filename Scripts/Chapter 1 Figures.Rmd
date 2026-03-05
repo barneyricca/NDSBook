@@ -1,0 +1,440 @@
+---
+title: "Chapter 1 Figures"
+output: word_document
+date: "2025-04-10"
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+
+for(packageName in c(#"devtools",            # R packages needed here
+                     #"doremi",
+                     "here",
+                     "magrittr",
+                     #"NlinTS",
+                     #"nonlinearAnalysis",
+                     "nonlinearTseries",
+                     #"rEDM",
+                     #"Rssa",
+                     "tidyverse")) {
+  if(!is.element(packageName,               # If package is NOT installed...
+                 installed.packages()[,1])) {
+    install.packages(packageName)           #  ...then install it.
+  }
+  library(packageName,                      # Add package to environment
+          character.only=TRUE,
+          quietly=TRUE,
+          verbose=FALSE)
+}
+
+i_am("Scripts/Chapter 1 Figures.Rmd") # To help find all the files.
+
+options(show.signif.stars = FALSE)          # Don't stargaze
+options(digits = 3)                         # Round to 3 digits by default
+
+```
+
+```{r Data_Tables_1_to_3}
+source(here("Scripts/System Simulation App.R"))
+
+set.seed(20250307)
+10 -> pop_size                              # Size of population
+16 -> max_steps                             # Maximum number of simulation steps 
+
+gen_data(pop_size, max_steps) ->
+  system16
+
+set.seed(20250307)
+10 -> pop_size                              # Size of population
+100 -> max_steps                            # Maximum number of simulation steps 
+gen_data(pop_size, max_steps) ->
+  system100
+
+```
+
+```{r F1.1}
+set.seed(20250307)
+10 -> pop_size                              # Size of population
+16 -> max_steps                             # Maximum number of simulation steps 
+
+10 -
+  rowSums(gen_data(pop_size, max_steps)) ->
+  system16
+
+ggplot(mapping = aes(x = system16)) +
+  geom_histogram(breaks = seq(from = min(system16) - 0.5,
+                              to = max(system16) + 0.5,
+                              by = 1)) +
+  theme_bw() +
+  geom_vline(xintercept = mean(system16)) +
+  geom_vline(xintercept = 
+               mean(system16) - sd(system16),
+             col = "blue") +
+  geom_vline(xintercept = 
+               mean(system16) + sd(system16),
+             col = "blue") +
+  xlab("Number Standing")
+
+ggsave(here("Images/Figure 1-1.png"),)
+```
+
+```{r F1.2}
+set.seed(20250307)
+10 -> pop_size                              # Size of population
+100 -> max_steps                             # Maximum number of simulation steps 
+
+10 -
+  rowSums(gen_data(pop_size, max_steps)) ->
+  system100
+
+ggplot(mapping = aes(x = system100)) +
+  geom_histogram(breaks = seq(from = min(system16) - 0.5,
+                              to = max(system16) + 0.5,
+                              by = 1)) +
+  theme_bw() +
+  geom_vline(xintercept = mean(system100)) +
+  geom_vline(xintercept = mean(system100) - 
+               sd(system100),
+             col = "blue") +
+  geom_vline(xintercept = mean(system100) + 
+               sd(system100),
+             col = "blue") +
+  xlab("Number Standing")
+
+ggsave(here("Images/Figure 1-2.png"))
+```
+
+```{r code_for_tests}
+# These are referred to in Footnote 4, but not included in the text.
+
+```
+
+
+```{r F1.9}
+png(filename = here("Images/Figure 1-9.png"),
+    width = 6.5,
+    height = 3,
+    units = "in",
+    res = 600)
+seq(-2,2,by = 0.01) ->
+  x
+plot(x, fail(x), type = 'l',
+     ylab = "y")
+abline(h = 0)
+dev.off()
+```
+
+```{r F1.10}
+2 + sqrt(3) -> R
+100 -> xl
+1e-4 -> eps
+0.7 -> x_start
+1:xl -> t
+
+vector(mode = "numeric",
+       length = xl) ->
+  x1 ->
+  x2
+
+x_start -> x1[1]
+x1[1] + eps ->x2[1]
+
+for(index in 2:length(x1)) {
+  R * x1[index-1] * (1 - x1[index - 1]) ->
+    x1[index]
+  R * x2[index-1] * (1 - x2[index - 1]) ->
+    x2[index]
+}
+
+
+png(filename = here("Images/Logistic Divergence.png"),
+    height = 4.5,
+    width = 7,
+    units = "in",
+    res = 600)
+{
+  plot(t, x1,
+       pch = 19,
+       cex = 1,
+       col = "green",
+       main = NULL,
+       xlab = "Generation",
+       ylab = "x")
+  points(t, x2,
+         pch = 19,
+         cex = 0.6,
+         col = "darkblue")
+}
+dev.off()
+
+
+
+```
+
+
+
+```{r F1.6}
+# From here("Data/R Nodes.txt"). We just need the last line of data.
+c(3, 3, 3, 2, 1, 2, 9, 1, 1, 2, 1, 1, 3, 1, 3, 1, 1, 1, 3, 3, 1, 3, 1, 1,
+  1, 2, 1, 2, 2, 5, 2, 1, 1, 2, 2, 1, 2, 1, 1, 1, 1, 3, 6, 5, 1, 6, 3, 1,
+  1, 1, 1, 1, 2, 1, 3, 1, 1, 2, 3, 3, 1, 3, 2, 1, 2, 7, 2, 1, 5, 4, 1, 1,
+  1, 3, 2, 4, 1, 2, 4, 1, 4, 2, 2, 1, 2, 5, 1, 1, 3, 2, 1, 1, 1, 3, 6, 3,
+  4, 1, 1, 1, 1, 1, 1, 1, 2, 1, 1, 3, 1, 1, 3, 4, 3, 1, 4, 3, 2, 2, 9, 3,
+  2, 2, 4, 3, 2, 2, 4, 2, 5, 3, 1, 1, 1, 1, 1, 1, 5, 1, 2, 1, 2, 1, 1, 1,
+  1, 2, 3, 1, 4, 2, 2, 1, 1, 1, 1, 5, 1, 1, 3, 1, 1, 2, 1, 2, 1, 4, 1, 1,
+  1, 1, 3, 1, 2, 5, 5, 1, 3, 1, 1, 3, 1, 3, 1, 4, 4, 2, 2, 4, 2, 2, 1, 1,
+  1, 1, 8, 1, 1, 3, 3, 1, 1, 2, 2, 1, 1, 1, 2, 2, 3, 2, 1, 2, 1, 2, 2, 1,
+  1, 2, 1, 4, 1, 1, 5, 1, 1, 1, 1, 1, 1, 2, 1, 3, 1, 2, 1, 3, 1, 2, 2, 3,
+  2, 1, 3, 3, 2, 2, 3, 1, 2, 1, 1, 1, 2, 1, 3, 8, 1, 1, 1, 1, 2, 2, 1, 2,
+  1, 1, 2, 2, 2, 1, 6, 4, 1, 1, 1, 1, 2, 1, 2, 1, 6, 1, 1, 2, 1, 3, 1, 1,
+  1, 3, 4, 1, 1, 3, 4, 1, 1, 2, 1, 2, 5, 1, 1, 4, 1, 1, 1, 2, 3, 1, 1, 1,
+  2, 5, 5, 1, 1, 1, 1, 1, 1, 1, 1, 2, 5, 1, 3, 2, 1, 1, 1, 1, 1, 1, 1, 2,
+  2, 4, 1, 1, 1, 1, 2, 1, 1, 1, 1, 1, 1, 2, 2, 1, 1, 1, 1, 1, 1, 1, 2, 1,
+  4, 2, 4, 1, 4, 1, 1, 1, 1, 5, 1, 7, 1, 4, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1,
+  5, 1, 1, 2, 1, 1, 1, 2, 1, 3, 1, 1, 1, 2, 2, 1, 1, 2, 3, 1, 4, 3, 4, 5,
+  2, 2, 1, 4, 1, 5, 2, 4, 3, 2, 1, 3, 5, 1, 4, 5, 1, 2, 1, 2, 1, 1, 1, 5,
+  2, 2, 1, 1, 1, 2, 1, 1, 2, 1, 3, 1, 3, 1, 1, 1, 4, 1, 1, 1, 2, 2, 2, 2,
+  1, 1, 1, 7, 2, 2, 1, 1, 2, 4, 3, 1, 3, 1, 2, 1, 2, 2, 1, 1, 2, 2, 1, 1,
+  3, 1, 6, 3, 2, 1, 1, 1, 2, 2, 5, 3, 3, 1, 3, 3, 1, 1, 3, 3, 4) ->
+  r_links
+
+ggplot(mapping = aes(x = r_links)) +
+  geom_histogram(
+    bins = 60) +
+  xlim(c(0,60)) +
+  theme_bw() +
+  xlab("Number of friends")
+
+ggsave(here("Images/Figure 1-6.png"),
+       width = 6.5,
+       height = 3)
+
+
+```
+
+```{r F1.7}
+# From here("Data/PA Nodes.txt"). We just need the last line of data.
+c(1, 1, 1, 1, 2, 1, 7, 1, 1, 1, 1, 1, 2, 2, 1, 1, 1, 1, 1, 3, 2, 3, 2, 58,
+  1, 1, 10, 2, 2, 1, 1, 1, 1, 1, 1, 2, 1, 1, 1, 1, 1, 29, 1, 1, 1, 3, 2, 
+  1, 1, 1, 21, 1, 1, 24, 1, 4, 2, 1, 3, 3, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 
+  1, 1, 5, 2, 1, 1, 3, 2, 1, 2, 1, 1, 1, 1, 1, 1, 1, 1, 2, 1, 1, 1, 2, 1, 
+  3, 1, 2, 1, 1, 1, 1, 1, 3, 2, 8, 6, 5, 1, 1, 2, 1, 1, 1, 1, 1, 1, 1, 2, 
+  1, 3, 1, 1, 1, 1, 1, 4, 1, 1, 9, 1, 2, 3, 4, 1, 1, 3, 7, 1, 1, 1, 1, 3, 
+  1, 1, 1, 1, 1, 1, 5, 1, 1, 3, 7, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 1, 1, 2, 
+  1, 1, 1, 1, 1, 1, 1, 2, 1, 1, 1, 1, 1, 2, 6, 1, 1, 1, 1, 1, 2, 1, 1, 1, 
+  2, 6, 4, 2, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 3, 1, 1, 
+  1, 1, 2, 8, 1, 16, 3, 1, 1, 1, 3, 1, 1, 2, 1, 1, 1, 1, 1, 1, 1, 1, 3, 
+  21, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 4, 2, 1, 1, 1, 1, 1, 1, 1, 1, 2, 11,
+  1, 1, 1, 1, 1, 1, 1, 4, 1, 4, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 1, 
+  1, 5, 1, 2, 6, 1, 1, 1, 1, 1, 1, 1, 1, 9, 1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 
+  1, 1, 1, 2, 1, 4, 1, 1, 1, 1, 4, 1, 3, 2, 1, 1, 1, 10, 1, 1, 1, 2, 3, 1,
+  2, 4, 1, 1, 1, 2, 1, 11, 1, 1, 1, 1, 1, 4, 4, 1, 2, 4, 1, 2, 1, 1, 1, 1,
+  2, 3, 1, 2, 1, 1, 3, 1, 1, 1, 1, 11, 1, 1, 1, 1, 3, 1, 1, 1, 1, 1, 1, 2,
+  1, 1, 1, 1, 1, 1, 3, 1, 2, 2, 2, 1, 1, 8, 1, 3, 1, 5, 1, 1, 1, 1, 1, 1, 
+  1, 2, 1, 2, 1, 1, 1, 3, 1, 1, 1, 1, 1, 5, 3, 2, 4, 1, 1, 1, 1, 3, 1, 1, 
+  1, 1, 1, 2, 5, 1, 1, 1, 1, 2, 4, 1, 1, 2, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 
+  1, 1, 1, 1, 3, 1, 1, 3, 2, 3, 1, 1, 1, 1, 1, 3, 1, 1, 2, 4, 1, 3, 1, 1, 
+  1, 1, 6, 3, 1, 1, 2, 1, 1, 1, 3, 1, 1, 1, 2, 1, 1, 1, 1, 2, 4, 1, 1, 2) ->
+  pa_links
+
+ggplot(mapping = aes(x = pa_links)) +
+  geom_histogram(
+    bins = 60) + 
+  theme_bw() +
+  xlab("Number of friends")
+
+ggsave(here("Images/Figure 1-7.png"),
+       width = 6.5,
+       height = 3)
+
+```
+
+
+```{r F1.8}
+# Calculate the logs and do as a scatterplot. scale_x_log10 & scale_y_log10.
+
+# rep(NA_integer_,
+#     length = 60) ->
+#   pa_links_log
+# 
+table(pa_links) ->
+  pa_tab
+as.numeric(names(pa_tab)) ->
+  num_friends
+log(num_friends,10) ->
+  num_friends_log
+
+log(as.vector(pa_tab), 10) ->
+  pa_links_log
+
+data.frame(num = num_friends,
+           links = as.vector(pa_tab)) %>%
+  ggplot(aes(x = num,
+             y = links)) +
+  geom_point() +
+  scale_y_log10() +
+  scale_x_log10() +
+  theme_bw() +
+  xlab("Number of friends") +
+  ylab("count")
+
+ggsave(here("Images/Figure 1-8.png"),
+       height = 3,
+       width = 6.5)
+
+```
+
+```{r F1.11}
+
+1.1 + rnorm(200, 0, 0.5) -> x1
+1.1 + rnorm(200, 0, 1.0) -> x2
+c(x1, x2) -> x
+
+cpt.var(x) -> 
+  cpt1
+
+png(filename = here("Images/Changepoint.png"),
+    height = 3.5,
+    width = 6.5,
+    units = "in",
+    res = 600)
+{
+  plot(x, type = 'l')
+  abline(v = cpt1@cpts,
+         col = "blue")
+}
+
+dev.off()
+
+
+```
+
+
+```{r F1.xx_Newton_Raphson}
+seq(-2, 4, by = 0.01) ->
+  x
+x - cos(x) -> 
+  y
+
+2.8 ->
+  pt1_x
+pt1_x - cos(pt1_x) ->
+  pt1_y
+2.9 ->
+  pt2_x
+pt2_x - cos(pt2_x) ->
+  pt2_y
+
+(pt1_y - pt2_y) /
+  (pt1_x - pt2_x) ->
+  m
+
+pt1_y / m + pt1_x ->                        # Point-slope form of line, with
+  ptn_x                                     #  ptn_y = 0
+
+-pt1_x * m + pt1_y ->
+  ptn_y
+
+plot(x, y, 
+     type = 'l', 
+     lwd = 2)
+abline(h = 0)
+abline(v = 0)
+lines(x = c(0, pt1_x),
+      y = c(pt1_y, pt1_y),
+      lty = 2)
+lines(x = c(0, pt2_x),
+      y = c(pt2_y, pt2_y),
+      lty = 2)
+lines(x = c(pt1_x, pt1_x),
+      y = c(0, pt1_y),
+      lty = 2)
+lines(x = c(pt2_x, pt2_x),
+      y = c(0, pt2_y),
+      lty = 2)
+abline(a = ptn_y, b = m,
+       col = "red",
+       lwd = 2)
+text(x = c(0.15, 0.15, 2.6, 3.1, -0.65),
+     y = c(3.3, 4.2, 0.20, 0.20, 0.2),
+     labels = c(expression(y[1]),
+              expression(y[2]),
+              expression(x[1]),
+              expression(x[2]),
+              expression(x[next])),
+     cex = 2)
+
+```
+
+
+```{r}
+100 -> len
+3.9999 -> R
+
+1:len -> 
+  t
+vector(mode = "numeric",
+       length = len) ->
+  x1 ->
+  x2
+0.7000 -> x1[1]
+0.7001 -> x2[1]
+
+for(index in 2:len) {
+  R * x1[index-1] * (1 - x1[index-1]) -> x1[index]
+  R * x2[index-1] * (1 - x2[index-1]) -> x2[index]
+}
+
+
+png(filename = "Divergence.png",
+    height = 3.0,
+    width = 6.5,
+    units = "in",
+    res = 600)
+{
+  plot(t, x1,
+       type = 'l',
+       col = "blue",
+       xlab = "Generation",
+       ylab = "x")
+  lines(t, x2,
+        col = "green")
+}
+dev.off()
+
+```
+
+```{r F1.14}
+
+png(here("Figure 1-14.png"),
+    width = 6.5,
+    height = 3,
+    res = 300,
+    units = "in")
+nonlinearTseries::lorenz(time = seq(0, 30, by = 0.01)) ->
+  l_df
+
+plot(l_df$time, l_df$y,
+     type = 'l',
+     xlab = "Time",
+     ylab = "y-component of butterly")
+dev.off()
+
+```
+
+
+```{r F1.15}
+-10:10 -> x
+x^2 + 1 - y
+
+png(filename = here("Images/Figure 1-15.png"),
+    width = 6.5,
+    height = 4,
+    units = "in",
+    res = 600)
+
+plot(x,y)
+dev.off()
+
+```
+

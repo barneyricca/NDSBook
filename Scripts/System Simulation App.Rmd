@@ -1,0 +1,125 @@
+---
+title: "Simple System Simulation"
+output: word_document
+date: "2024-10-11"
+---
+
+This is a stand-alone simulation that you can use for your own explorations of the system simulation that were done in the workshop (URL).
+
+```{r setup}
+#| include: FALSE
+#| 
+knitr::opts_chunk$set(echo = FALSE)
+
+set.seed(20250307)                          # You can try other seeds, too!
+```
+
+Before running or knitting, you must complete the following chunk, or accept the defaults. Enter the size of the population (N), whether the initial states will be (pseudo-)random or user-entered (initial_setup), the initial states if they are user-entered (initial_states), and the maximum number of steps of the simulation (max_steps). 
+
+If you wish to save the results, you must enter a file name; a blank file name will result in no file being written. (The data are written to a CSV file in the current working directory.)
+
+After entering those, you can run all chunks and/or knit this file.
+
+```{r initialize}
+#| echo: TRUE
+
+10 -> pop_size                              # Size of population
+"Random" -> initial_setup                   # "Random" or "User". The latter
+                                            #  requires the user to enter the
+                                            #  next vector.
+rep(0, pop_size) -> initial_states          # If "User" then replace 
+                                            #  "rep(0,pop_size)" with your
+                                            #  desired initial state (using 
+                                            #  only zeroes and ones).
+20 -> max_steps                             # Maximum number of steps in the
+                                            #  simulation. Typically, 20 is
+                                            #  sufficient to create the steady-
+                                            #  state pattern.
+"" -> file_name                             # Blank for not saving data. Create
+                                            #  a file name to save data.
+```
+
+```{r initialPopulation}
+if(pop_size <= 0) {
+  print("INVALID POPULATION SIZE!!")
+  stop()
+}
+
+if(initial_setup == "Random" |
+   length(initial_states) != pop_size) {
+  sample(x = 0:1,
+         size = pop_size,
+         replace = TRUE) ->
+    initial_states
+}
+```
+
+
+The next chunk (pseudo-)randomly chooses rules for each participant. If you wish, you may override the rule choice, but you should take care in doing that. Details of the possible rules are given in a companion document.
+
+```{r generateRules}
+matrix(NA_integer_,                         # The rules matrix will have all
+       nrow = pop_size,                     #  the information needed to evolve
+       ncol = 3) ->                         #  the system.
+  rules
+
+for(index in 1:pop_size) {
+  sample(x = 1:pop_size,                    # Can self-monitor!
+         size = 2,                          # Choose 2 participants to follow.
+         replace = TRUE) ->                 # Can choose same person twice!
+    rules[index,1:2]                        # First two columns are participants
+                                            #  to monitor. 
+  sample(x = 0:15,                          # There are 16 possible binary rules
+         size = 1,                          #  for two inputs.
+         replace = FALSE) ->
+    rules[index, 3]
+}
+
+```
+
+```{r run}
+matrix(NA_integer_,
+       nrow = max_steps,
+       ncol = pop_size) ->
+  system_evolution
+1:pop_size ->
+  colnames(system_evolution)
+1:max_steps ->
+  rownames(system_evolution)
+
+initial_states ->
+  system_evolution[1,]
+
+for(generation in 1:(max_steps-1)) {
+  for(individual in 1:pop_size) {
+    # See the companion document for an explanation of the next command. This
+    #  is, in essence, a way to convert the 0:15 into rules.
+    #
+    # EDIT THE NEXT COMMAND AT YOUR OWN RISK!
+    #
+    ((system_evolution[generation, rules[individual, 1]] &
+       system_evolution[generation, rules[individual, 2]]) &
+      (rules[individual,3] %% 2)) |         # Least significant bit
+    ((system_evolution[generation, rules[individual, 1]] &
+       !system_evolution[generation, rules[individual, 2]]) &
+      ((rules[individual,3] %% 4) %in% 2:3)) |
+    ((!system_evolution[generation, rules[individual, 1]] &
+       system_evolution[generation, rules[individual, 2]]) &
+      ((rules[individual,3] %% 8) %in% 4:7)) |
+    ((!system_evolution[generation, rules[individual, 1]] &
+       !system_evolution[generation, rules[individual, 2]]) &
+      (rules[individual,3] >= 8)) ->        # Most significant bit
+      system_evolution[generation + 1, individual]
+  }
+}
+
+if(file_name != "") {
+  write.csv(
+    x = system_evolution,
+    file = paste0(file_name, ".CSV"))
+}
+
+system_evolution
+```
+
+

@@ -1,0 +1,245 @@
+---
+title: "Chapter 3 Code"
+output: word_document
+date: "2025-04-26"
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+
+for(packageName in c("devtools",            # R packages needed here
+                     "doremi",
+                     "energy",
+                     "here",
+                     "magrittr",
+                     #"NlinTS",
+                     #"nonlinearAnalysis",
+                     "ppcor",
+                     "pracma",
+                     #"rEDM",
+                     #"Rssa",
+                     "tidyverse")) {
+  if(!is.element(packageName,               # If package is NOT installed...
+                 installed.packages()[,1])) {
+    install.packages(packageName)           #  ...then install it.
+  }
+  library(packageName,                      # Add package to environment
+          character.only=TRUE,
+          quietly=TRUE,
+          verbose=FALSE)
+}
+
+# i_am("Scripts/Chapter 3 Code.Rmd") # To help find all the files.
+
+devtools::install_github("barneyricca/ndstools")
+library(ndstools)
+
+options(show.signif.stars = FALSE)          # Don't stargaze
+options(digits = 3)                         # Round to 3 digits by default
+
+```
+
+```{r data}
+read.csv(here("Data/Mayport_raw.csv"))[,1] ->
+  mp
+load(here("Data/HRF.RData"))
+
+# read.csv("~/Projects in Progress/Ricca - NDS Book/Data/Mayport_raw.csv")[,1] ->
+#   mp
+# load("~/Projects in Progress/Ricca - NDS Book/Data/HRF.RData")
+
+```
+
+
+# Finite differences
+
+## Basic
+
+```{r finiteDifferences}
+data.frame(mpv = diff(mp),                  # FD is simple differences
+           time = seq(from = 1.5,           # Estimate is for the midpoint
+                      to = length(mp) - 0.5,#  between each two consecutive
+                      by = 1)) ->           #  data points. Lose 1 data point
+  mpv_fd                                    #  from sequence.
+
+# data.frame(mpa = diff(mpv_fd),              # FD is simple differences
+#            time = seq(from = 2,             # Estimate is for the midpoint
+#                       to = length(mpv_fd) - #  between each two consecutive
+#                         0.5,                #  velocity points. Lose 1 more
+#                       by = 1)) ->           #  data point from sequence.
+#   mpa_fd                                    # Mayport acceleration
+
+```
+
+## Local Linear Analysis (LLA)
+Set the time step to 1/2 and you get basic finite differences. For integer time steps, you can do LLA; you will lose a number of data points equal to $\tau$ at each end of the sequence, so there's a trade-off
+```{r LLA}
+1 -> tau                                    # Time step. Set time step to 1/2
+                                            #  to recover basic finite
+                                            #  differences.
+
+c(rep(NA, tau),                             # This is a padding trick, to make
+  mp[1:(length(mp) - tau)]) ->              #  the estimates easier to code.
+  mpmt                                      #  Pad the beginning (or end) with
+c(mp[(tau+1):length(mp)],                   #  NA and remove the end (or
+  rep(NA, tau)) ->                          #  beginning) values. Will lose
+  mppt                                      #  tau data points at beginning and
+                                            #  end.
+
+(mppt - mpmt) / (2 * tau) ->                # Because of the padding, this is
+  mpv_lla                                   #  the LLA approach
+
+```
+
+## Higher order
+
+HBR like 4th order. This is sort of a generalization of the LLA approach. This keeps the times the same, although we lose two points at either end.
+
+```{r 4thOrderFiniteDifferences}
+# Pad each end; it makes things easier below
+c(NA, NA, mp[1:(length(mp)-2)]) ->          # Another padding trick. This time
+  mpm2                                      #  four padded sequences are 
+c(NA, mp[1:(length(mp)-1)]) ->              #  needed because of the definition
+  mpm1                                      #  of FOCD.
+c(mp[2:length(mp)], NA) -> 
+  mpp1
+c(mp[3:length(mp)], NA, NA) -> 
+  mpp2
+
+1 -> delta                                  # This is 1 unless there are times
+                                            #  as well as levels in the data. 
+                                            #  (I.e., if there are only indices,                                             #  leave this as 1 -> delta.
+                                            #  Otherwise, use the sampling
+                                            #  period.)
+
+(8*(mpp1 - mpm1) - mpp2 + mpm2) / 12 ->     # 4th order centered finite 
+  mpv_4fd                                   #  difference.
+
+```
+
+You can also use an approach similar to *Savitzky-Golay* filtering (known to statisticians as *loess smoothing*) to generalize the higher order approach. This also shows up as the basis for the functional data analysis approach.
+
+## Generalized Local Linear Analysis (GLLA)
+
+```{r glla}
+doremi::calculate.glla(mp,                  # Default is 1st and 2nd order.
+                       time = 1:length(mp)) ->
+  mpv_glla
+```
+
+# Functional data analysis (FDA)
+
+Akin to loess smoothing
+```{r fda}
+doremi::calculate.fda(mp,                   # Default is 1st and 2nd order.
+                      time = 1:length(mp),
+                      spar = NULL) ->
+  mpv_fda
+```
+
+# Regularized Derivatives
+
+# Empirical Bayes
+
+Can use irregular time intervals (i.e., work with missing data!). But, must know an embedding dimension.
+
+```{r emb}
+#| eval: FALSE
+EMBestimates(DataM = mp,
+             Nobs = mp_dss$dim,             # Embedding dimension
+             maxorder = 2,
+             dt = 1) ->                     # Or provide TimeM for irregular
+  mpv_emb                                   #  data spacing
+```
+
+# Multilevel-based model: Generalized Orthogonal Local Derivatives (GOLD)
+
+```{r gold}
+doremi::calculate.gold(mp,                  # Default is 1st and 2nd order.
+                       time = 1:length(mp)) ->
+  mpv_gold
+```
+
+# (Visual) Comparisons
+
+```{r}
+par()$mfrow ->                              # Want to restore all the graphics
+  row.keep                                  #  parameters afterward
+par()$mar ->
+  mar.keep
+
+{                                           # Finite differences
+  par(mfrow = c(4,1))
+  par(mar = c(0,4,2,0))                     # Avoid "margins too large" error
+  plot(mp, type = 'l', ylab = "Mayport")
+  abline(h = 0)
+  plot(mpv_fd$time, mpv_fd$mpv, type = 'l', ylab = "FD")
+  abline(h = 0)
+  plot(mpv_lla, type = 'l', ylab = "LLA")
+  abline(h = 0)
+  plot(mpv_4fd, type = 'l', ylab = "4th order")
+  abline(h = 0)
+}
+
+{
+  par(mfrow = c(3,1))
+  par(mar = c(0,4,2,0))
+  plot(mp, ylab = "Mayport",
+       type = 'l')
+  abline(h = 0)
+  plot(mpv_fda$dsignal[,1], ylab = "FDA Level",
+       type = 'l')
+  abline(h = 0)
+  plot(mpv_fda$dsignal[,2], ylab = "FDA Velocity",
+       type = 'l')
+  abline(h = 0)
+}
+
+{
+  par(mfrow = c(3,1))
+  par(mar = c(0,4,2,0))
+  plot(mp, ylab = "Mayport",
+       type = 'l')
+  abline(h = 0)
+  plot(mpv_glla$dsignal[,1], ylab = "GLLA Level",
+       type = 'l')
+  abline(h = 0)
+  plot(mpv_glla$dsignal[,2], ylab = "GLLA Velocity",
+       type = 'l')
+  abline(h = 0)
+}
+
+# Still to do:
+# Regularized
+
+{
+  par(mfrow = c(3,1))
+  par(mar = c(0,4,2,0))
+  plot(mp, ylab = "Mayport",
+       type = 'l')
+  abline(h = 0)
+  plot(mpv_gold$dsignal[,1], ylab = "GOLD Level",
+       type = 'l')
+  abline(h = 0)
+  plot(mpv_gold$dsignal[,2], ylab = "GOLD Velocity",
+       type = 'l')
+  abline(h = 0)
+}
+
+# {
+#   par(mfrow = c(3,1))
+#   par(mar = c(0,4,2,0))
+#   plot(mp, ylab = "Mayport",
+#        type = 'l')
+#   plot(mpv_emb$Derivatives[,1], ylab = "EMB Level",
+#        type = 'l')
+#   plot(mpv_emb$Derivatives[,2], ylab = "EMB Velocity",
+#        type = 'l')
+# }
+
+par(mfrow = row.keep)                       # Restore graphics layout
+par(mar = mar.keep)
+
+```
+
+

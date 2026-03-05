@@ -1,0 +1,134 @@
+---
+title: "Chapter 1 Code"
+output: word_document
+date: "2025-04-26"
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+
+for(packageName in c(#"devtools",            # R packages needed here
+                     #"doremi",
+                     "energy",
+                     "here",
+                     "magrittr",
+                     #"NlinTS",
+                     #"nonlinearAnalysis",
+                     "ppcor",
+                     "pracma",
+                     #"rEDM",
+                     #"Rssa",
+                     "tidyverse")) {
+  if(!is.element(packageName,               # If package is NOT installed...
+                 installed.packages()[,1])) {
+    install.packages(packageName)           #  ...then install it.
+  }
+  library(packageName,                      # Add package to environment
+          character.only=TRUE,
+          quietly=TRUE,
+          verbose=FALSE)
+}
+
+i_am("Scripts/Chapter 1 Code.Rmd") # To help find all the files.
+
+options(show.signif.stars = FALSE)          # Don't stargaze
+options(digits = 3)                         # Round to 3 digits by default
+
+```
+
+# First nonlinear equation
+```{r table_1.1_data}
+tibble::tibble(                             # tibble is part of the tidyverse.
+  x1 = 1:20,
+  x2 = seq(from = 4,
+           to = 6,
+           length.out = 20) + rnorm(20, 0, 1.5),
+  y = 3.1 + 0.98 * x1 + 3.3 * x2 + 0.09 * x1 * x2 + rnorm(20)) ->
+  table1
+
+```
+```{r}
+table1 %$%
+  summary(
+    lm(y ~ x1 + x2 + x1:x2))                # y ~ x1 * x2 would be the same
+```
+
+
+```{r}
+table1 |>
+  mutate(y = round(y,2)) |>
+  mutate(x1 = round(x1, 2)) |>
+  mutate(x2 = round(x2, 2)) ->
+  table1
+
+write_csv(table1,
+          file = here("Table 1-1.csv"))
+```
+```{r}
+table1 |>
+  ggplot(aes(x = x1,
+             y = y)) +
+  geom_point() +
+  theme_bw()
+
+ggsave(here("Images/Figure 1-9.png"))
+```
+
+
+
+# nls() Introduction
+```{r nonlinear_solver}
+# See package:rootSolve and package:pracma for additional approaches to
+#  finding zeroes of functions.
+
+f <- function(x) x-sin(x)                   # Function to find the zero of.
+pracma::newton(f,                           # Function from above.
+               1.0)$root                    # Initial estimate of zero.
+```
+
+
+```{r nonlinear_solver_fail}
+fail <- function(x) ifelse(x < 0,           # x = 0 is the zero of the function
+                           -sqrt(-x),       # If x < 0
+                           sqrt(x))         # If x >= 0
+pracma::newton(fail,                        # Function from above.
+               1.0)$root                    # Initial estimate of zero.
+
+```
+
+
+```{r}
+cubic <- function(x) x^3-3*x^2+x-1
+
+pracma::newton(cubic,
+               0.5)$root
+
+pracma::newton(cubic,
+               1)$root
+
+```
+
+```{r corelations}
+-10:10 -> x
+x^2 + 1 -> y
+
+cor(x, y,
+    method = "pearson")
+energy::dcor(x, y)
+
+```
+```{r partialCorrelations}
+load(here("Data/HRF.RData"))
+
+ptsd_df %$%
+  ppcor::pcor.test(x = relive,
+                   y = guilt,
+                   z = shame,
+                   method = "pearson")
+
+ptsd_df %$%
+  ndstools::pdcor_ci(x = relive,
+                     y = guilt,
+                     R = 1000)              # Default value
+```
+
