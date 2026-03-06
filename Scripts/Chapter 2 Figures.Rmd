@@ -33,6 +33,22 @@ options(digits = 3)                         # Round to 3 digits by default
 
 ```
 
+From UCI repo (https://archive.ics.uci.edu/dataset/760/multivariate+gait+data)
+
+Variable Name	Type	Description
+subject	Categorical	1 = subject 1, …, 10 = subject 10
+condition	Categorical	1 = unbraced, 2 = knee brace, 3 = ankle brace
+replication	Integer	1 = replication 1, …, 10 = replication 10
+leg	Categorical	1 = left, 2 = right
+joint	Categorical	1 = ankle, 2 = knee, 3 = hip
+time	Integer	0 = 0% gait cycle, …, 100 = 100% gait cycle
+angle	Continuous	joint angle in degrees
+
+The data:
+https://archive.ics.uci.edu/static/public/760/multivariate+gait+data.zip
+
+(Need to unzip it...the resulting CSV is in the data folder)
+
 ```{r F2.2}
 #| eval: FALSE
 #| 

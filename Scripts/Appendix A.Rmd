@@ -36,7 +36,7 @@ mean(integers)
 Figures 4.2 - 4.7 are screen shots of an _RStudio_ session; they come from a separate file that you created as you worked through the text.
 
 Code Snippet 4.1.
-```{r CS4.1_F4.9}
+```{r CSA.1_FA.9}
 # The name in the previous line is for "Code Snippet 4.1." I'll follow this  
 #  convention all the way through this document. "F4.n" will be for code used
 #  to produce a figure, but which is not discussed in the text. "T4.n" will be
@@ -45,7 +45,7 @@ Code Snippet 4.1.
 # Read some sample data, and store it in a variable. Notice that the name of 
 #  the variable, "sample_data_df" describes the data (sample data) and 
 #  describes the type of data ("data frame").
-read.csv("https://raw.githubusercontent.com/barneyricca/CSRforSS/master/Data/sample.csv",                  # URL of data file
+read.csv("https://raw.githubusercontent.com/barneyricca/NDSBook/refs/heads/main/Data/sample.csv",                  # URL of data file
          header = TRUE) ->   # The first row has the column headers
   sample_data_df             # Name of the variable that stores the data
 sample_data_df               # Display the data
@@ -82,6 +82,7 @@ plot(x, y,
 
 Code Snippet 4.4 and Figure 4.12
 ```{r CS4.4_F4.12}
+set.seed(42)            # Set the "seed" for pseudo-random number generation.
 rnorm(n = 1000,         # Draw 1000 times from a normal distribution
       mean = 0,         #  with a mean of zero
       sd = 1) ->        #  and a standard deviation of 1

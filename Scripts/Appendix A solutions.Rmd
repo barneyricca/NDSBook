@@ -1,0 +1,39 @@
+---
+title: "Appendix A solutions"
+output: word_document
+date: "2026-03-08"
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+
+for(packageName in c("here")) {             # Facilitates moving between
+                                            #  computers
+  if(!is.element(packageName,               # If package is NOT installed...
+                 installed.packages()[,1])) {
+    install.packages(packageName)           #  ...then install it.
+  }
+  library(packageName,                      # Add package to environment
+          character.only=TRUE,
+          quietly=TRUE,
+          verbose=FALSE)
+}
+
+i_am("Scripts/Appendix A solutions.Rmd")
+```
+
+```{r testseed}
+set.seed(45)
+rnorm(100,
+      mean = 1,
+      sd = 0.5) ->
+  x
+write.csv(x,
+          file = here("Data/SeedTest.csv"),
+          row.names = FALSE)
+
+```
+
+
+
+

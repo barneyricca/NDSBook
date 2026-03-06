@@ -438,3 +438,25 @@ dev.off()
 
 ```
 
+
+```{r F1.18}
+read.csv(here("Data/Benjamin1.csv")) ->
+  ben_df
+
+{
+  plot(ben_df$X[which(ben_df$Direction == "Increasing")],
+       ben_df$Theta[which(ben_df$Direction == "Increasing")],
+       pch = 16,
+       xlab = "Length of Arc",
+       ylab = "Lean angle")
+  lines(ben_df$X[which(ben_df$Direction == "Increasing")],
+       ben_df$Theta[which(ben_df$Direction == "Increasing")])
+  points(ben_df$X[which(ben_df$Direction == "Decreasing")],
+       ben_df$Theta[which(ben_df$Direction == "Decreasing")],
+       pch = 16)
+  lines(ben_df$X[which(ben_df$Direction == "Decreasing")],
+       ben_df$Theta[which(ben_df$Direction == "Decreasing")])
+}
+
+
+```
